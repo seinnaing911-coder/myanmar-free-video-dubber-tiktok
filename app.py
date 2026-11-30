@@ -7,6 +7,7 @@ import requests
 import edge_tts
 
 APP_TITLE = "🎬 Myanmar Free Video Dubber"
+BUILD_LABEL = "FINAL-OUTPUT-1.5X"
 MAX_MB = 200
 MAX_DURATION_SECONDS = 15 * 60
 GROQ_STT_MODEL = "whisper-large-v3-turbo"
@@ -483,8 +484,10 @@ def speed_up_final_video(input_path, output_path, speed=1.5):
         raise ValueError("speed သည် 0 ထက်ကြီးရပါမည်။")
     run_cmd([
         ffmpeg_path(), "-y", "-i", str(input_path),
-        "-filter:v", f"setpts=PTS/{speed:.6f}",
-        "-filter:a", f"atempo={speed:.6f}",
+        "-filter_complex",
+        f"[0:v]setpts=PTS/{speed:.6f}[v15];"
+        f"[0:a]atempo={speed:.6f}[a15]",
+        "-map", "[v15]", "-map", "[a15]",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
         "-shortest", str(output_path),
@@ -501,6 +504,7 @@ def speed_up_final_video(input_path, output_path, speed=1.5):
 
 def main():
     st.title(APP_TITLE)
+    st.caption(f"Build: {BUILD_LABEL} — final rendered video is post-processed at exactly 1.5×")
     st.write("Video တစ်ခုတည်းတင်ပါ။ မူရင်းအသံအားလုံးကို ဖယ်ရှားပြီး မြန်မာအသံနဲ့ အစားထိုးပေးပါမယ်။")
     st.info("မူရင်းဘာသာစကားအသံကို Final MP4 ထဲ မထည့်ဘဲ မြန်မာအသံတစ်ခုတည်း ထည့်ပေးပါမယ်။ API key မရှိရင် Free mode နဲ့ local processing လုပ်နိုင်ပါတယ်။")
 
@@ -639,7 +643,7 @@ def main():
                 status.success(f"Dubbing အောင်မြင်ပါပြီ။ {final_speed_note}; {validation_note}")
                 st.subheader("Final Myanmar Dubbed Video")
                 st.video(str(output_mp4))
-                output_name = "myanmar_dubbed_tiktok_9x16.mp4" if export_mode.startswith("TikTok") else "myanmar_dubbed_video.mp4"
+                output_name = "myanmar_dubbed_tiktok_9x16_1.5x.mp4" if export_mode.startswith("TikTok") else "myanmar_dubbed_video_1.5x.mp4"
                 st.download_button("⬇️ မြန်မာအသံ Video (MP4)", output_mp4.read_bytes(),
                                    file_name=output_name, mime="video/mp4")
                 st.download_button("⬇️ မြန်မာအသံ (MP3)", output_mp3.read_bytes(),
