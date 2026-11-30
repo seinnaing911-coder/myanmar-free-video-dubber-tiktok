@@ -477,6 +477,20 @@ def render_dubbed_video(source, segments, prepared_audio, duration, output_path,
     run_cmd(args, timeout=7200)
 
 
+def speed_up_final_video(input_path, output_path, speed=1.5):
+    """Speed up the already-rendered final dub without changing dubbing timing."""
+    if speed <= 0:
+        raise ValueError("speed သည် 0 ထက်ကြီးရပါမည်။")
+    run_cmd([
+        ffmpeg_path(), "-y", "-i", str(input_path),
+        "-filter:v", f"setpts=PTS/{speed:.6f}",
+        "-filter:a", f"atempo={speed:.6f}",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+        "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
+        "-shortest", str(output_path),
+    ], timeout=7200)
+
+
 def main():
     st.title(APP_TITLE)
     st.write("Video တစ်ခုတည်းတင်ပါ။ မူရင်းအသံအားလုံးကို ဖယ်ရှားပြီး မြန်မာအသံနဲ့ အစားထိုးပေးပါမယ်။")
@@ -551,6 +565,7 @@ def main():
             original_audio = work / "original_for_transcription.mp3"
             output_mp3 = work / "myanmar_voice.mp3"
             output_mp4 = work / "myanmar_dubbed_video.mp4"
+            rendered_mp4 = work / "myanmar_dubbed_video_before_speed.mp4"
             duration = probe_duration(video)
             if duration > MAX_DURATION_SECONDS:
                 raise RuntimeError(
@@ -597,9 +612,11 @@ def main():
                 set_progress(84, "မြန်မာအသံ ပြင်ဆင်ပြီးပါပြီ")
 
                 status.info("မူရင်းအသံ Track ကို ဖယ်ရှားပြီး မြန်မာအသံတစ်ခုတည်း ထည့်နေသည်...")
-                render_dubbed_video(video, segments, prepared_audio, duration, output_mp4,
+                render_dubbed_video(video, segments, prepared_audio, duration, rendered_mp4,
                                     export_mode=export_mode, color_style=color_style,
                                     slight_crop=slight_crop)
+                status.info("မူရင်း repo ရဲ့ final video ကို 1.5x speed ပြောင်းနေသည်...")
+                speed_up_final_video(rendered_mp4, output_mp4, speed=1.5)
                 validation_note = validate_final_video(output_mp4, duration)
                 # Export a standalone MP3 from the final MP4 audio, ensuring it matches the final mix.
                 run_cmd([ffmpeg_path(), "-y", "-i", str(output_mp4), "-vn", "-c:a", "libmp3lame",

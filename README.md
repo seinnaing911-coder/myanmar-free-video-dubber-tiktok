@@ -14,6 +14,7 @@ Streamlit app: one video upload, timestamped speech recognition, Burmese transla
 - Speech segments are timestamped and aligned to their corresponding video windows.
 - Generated Burmese speech remains at natural speed; matching video windows are sped up or slowed down to follow each voice segment.
 - Long Burmese speech uses chained tempo fitting so words are not cut off when a segment is shorter than the translated narration.
+- After the original dubbed MP4 is rendered, the complete final video is post-processed at 1.5× speed with synchronized audio.
 - Burmese-script validation blocks output when translation fails, instead of reading the original-language text with a Myanmar voice.
 - Free translation sends adjacent narration lines as context-aware chunks so names, events, and story continuity are preserved better than isolated line translation.
 - TikTok-ready 9:16 export at 1080×1920 with optional 3% center crop and Natural/Warm/Cool/Vivid color grading.
