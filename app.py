@@ -489,6 +489,14 @@ def speed_up_final_video(input_path, output_path, speed=1.5):
         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
         "-shortest", str(output_path),
     ], timeout=7200)
+    source_duration = probe_duration(input_path)
+    output_duration = probe_duration(output_path)
+    expected_duration = source_duration / speed
+    if output_duration > expected_duration * 1.08:
+        raise RuntimeError(
+            f"Final video ကို {speed:.1f}x speed မပြောင်းနိုင်ပါ။ "
+            f"မူရင်း final {source_duration:.2f}s → output {output_duration:.2f}s ဖြစ်နေပါသည်။"
+        )
 
 
 def main():
@@ -618,13 +626,17 @@ def main():
                 status.info("မူရင်း repo ရဲ့ final video ကို 1.5x speed ပြောင်းနေသည်...")
                 speed_up_final_video(rendered_mp4, output_mp4, speed=1.5)
                 validation_note = validate_final_video(output_mp4, duration)
+                final_speed_note = (
+                    f"Final video speed 1.5x အတည်ပြုပြီးပါပြီ "
+                    f"({probe_duration(rendered_mp4):.1f}s → {probe_duration(output_mp4):.1f}s)"
+                )
                 # Export a standalone MP3 from the final MP4 audio, ensuring it matches the final mix.
                 run_cmd([ffmpeg_path(), "-y", "-i", str(output_mp4), "-vn", "-c:a", "libmp3lame",
                          "-b:a", "160k", str(output_mp3)], timeout=1200)
                 if not output_mp3.exists() or output_mp3.stat().st_size < 1000:
                     raise RuntimeError("MP3 အသံဖိုင် မပြည့်စုံပါ။")
                 set_progress(100, "ပြီးပါပြီ")
-                status.success(f"Dubbing အောင်မြင်ပါပြီ။ Final audio စစ်ဆေးပြီးပါပြီ ({validation_note})")
+                status.success(f"Dubbing အောင်မြင်ပါပြီ။ {final_speed_note}; {validation_note}")
                 st.subheader("Final Myanmar Dubbed Video")
                 st.video(str(output_mp4))
                 output_name = "myanmar_dubbed_tiktok_9x16.mp4" if export_mode.startswith("TikTok") else "myanmar_dubbed_video.mp4"
